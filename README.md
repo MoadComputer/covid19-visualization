@@ -73,5 +73,5 @@ Visualization tool for SARS-CoV2 outbreak in India using GeoPandas and Bokeh
 * To remove the application: deactivate the virtual environment ```conda deactivate GeoPandas``` and run ```conda env remove --name GeoPandas```
 
 ## **The missing SARS-CoV2 statistical data points**
-* Between 1st July 2024 till 4th January 2025, due to data handling script unable to manage the unannounced web-source migration from: https://mohfw.gov.in to: https://covid19dashboard.mohfw.gov.in, of the publicly available SARS-CoV2 statistical data JSON file 
+* Between 1st July 2024 till 4th January 2025, due to the inability of the data handling script to manage the unannounced web-source migration from: https://mohfw.gov.in to: https://covid19dashboard.mohfw.gov.in, of the publicly available SARS-CoV2 statistical data JSON file 
 * From 5th May 2026 onward, due to the lack of public availability of the SARS-CoV2 statistical data JSON file from MoHFW India, hosted at: https://covid19dashboard.mohfw.gov.in
