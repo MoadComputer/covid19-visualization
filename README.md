@@ -3,7 +3,7 @@ Visualization tool for SARS-CoV2 outbreak in India using GeoPandas and Bokeh
 
 ## **App deployment**
 
-### 1. [Jupyter notebook](https://github.com/MoadComputer/covid19-visualization/blob/main/examples/India_SARS_CoV2.ipynb) or [Google Colab](https://colab.research.google.com/github/MoadComputer/covid19-visualization/blob/main/examples/India_SARS_CoV2.ipynb)
+### 1. [Jupyter notebook](https://github.com/MoadComputer/covid19-visualization/blob/main/examples/India_SARS_CoV2.ipynb)
 
   **For Jupyter/JupyterHub/JupyterLab in AMD64/x86-64 Linux machines** 
     
@@ -71,3 +71,7 @@ Visualization tool for SARS-CoV2 outbreak in India using GeoPandas and Bokeh
 * Install ```visvalingamwyatt``` for GeoJSON minification: ```python -m pip install visvalingamwyatt```
 * Launch jupyter: ```python -m notebook```
 * To remove the application: deactivate the virtual environment ```conda deactivate GeoPandas``` and run ```conda env remove --name GeoPandas```
+
+## **The missing SARS-CoV2 statistical data points**
+* Between 1st July 2024 till 4th January 2025, due to data handling script unable to manage the unannounced web-source migration of the JSON file from: https://mohfw.gov.in to: https://covid19dashboard.mohfw.gov.in
+* From 5th May 2026 onward, due to the lack of availability of the MoHFW website hosted at: https://covid19dashboard.mohfw.gov.in
