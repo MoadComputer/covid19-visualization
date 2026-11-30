@@ -30,7 +30,7 @@ Visualization tool for SARS-CoV2 outbreak in India using GeoPandas and Bokeh
 * Git clone the repositroy: ```git clone https://github.com/MoadComputer/covid19-visualization; cd covid19-visualization```
 * Launch the Bokeh server: ```bokeh serve --show ./app/India_SARS_CoV2.py```
 * Go to your browser location and the app will be served
-  [![Bokeh static output](https://github.com/MoadComputer/covid19-visualization/raw/main/examples/India_SARS_CoV2_Bokeh_output.png)](https://www.moad.computer/blog/covid19-outbreak-visualized-using-python)
+  ![Bokeh static output](https://github.com/MoadComputer/covid19-visualization/raw/main/examples/India_SARS_CoV2_Bokeh_output.png)
 
 ## **Bokeh server deployment cheatsheet**
 
@@ -54,10 +54,10 @@ Visualization tool for SARS-CoV2 outbreak in India using GeoPandas and Bokeh
 * Install app dependencies: ```python3 -m pip install fiona geopandas shapely bokeh --no-deps```
 * Install ```visvalingamwyatt``` for GeoJSON minification: ```python3 -m pip install visvalingamwyatt```
 
-**For Windows users (Using [Anaconda Python3](https://repo.anaconda.com/archive/Anaconda3-2025.06-1-Windows-x86_64.exe))**
+**For Windows users (Using [Anaconda Python3](https://repo.anaconda.com/archive/Anaconda3-2026.07-1-Windows-x86_64.exe))**
 
 * Update conda: ```conda update -n base -c defaults conda```
-* Create virtual Anaconda3 environment: ```conda create -n GeoPandas -c conda-forge python=3.12.7 geopandas --yes```
+* Create virtual Anaconda3 environment: ```conda create -n GeoPandas -c conda-forge python=3.14.6 geopandas --yes```
 * Activate virtual Anaconda3 environment: ```conda activate GeoPandas```
 * Install git: ```conda install -n GeoPandas -c anaconda git```
 * Install bokeh: ```conda install -n GeoPandas -c bokeh bokeh```
@@ -73,5 +73,5 @@ Visualization tool for SARS-CoV2 outbreak in India using GeoPandas and Bokeh
 * To remove the application: deactivate the virtual environment ```conda deactivate GeoPandas``` and run ```conda env remove --name GeoPandas```
 
 ## **The missing SARS-CoV2 statistical data points**
-* From 1st July 2024 till 4th January 2025, due to the inability of the data handling script to manage the unannounced web-source migration from: https://mohfw.gov.in to: https://covid19dashboard.mohfw.gov.in, of the publicly available SARS-CoV2 statistical data JSON file
+* From 1st July 2024 till 4th January 2025, due to the inability of the data handling script to manage the unannounced web-source migration of the publicly available SARS-CoV2 statistical data JSON file from: https://mohfw.gov.in to: https://covid19dashboard.mohfw.gov.in
 * From 5th May 2026 onward, due to the lack of public availability of the SARS-CoV2 statistical data JSON file from MoHFW India, hosted at: https://covid19dashboard.mohfw.gov.in
