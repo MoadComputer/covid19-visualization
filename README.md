@@ -52,7 +52,7 @@ Visualization tool for SARS-CoV2 outbreak in India using GeoPandas and Bokeh
 * Install pyproj: ```python3 -m pip install git+https://github.com/pyproj4/pyproj.git```
 * Install pandas: ```apt install python3-pandas```
 * Install app dependencies: ```python3 -m pip install fiona geopandas shapely bokeh --no-deps```
-* Install ```visvalingamwyatt``` for GeoJSON minification: ```python3 -m pip install visvalingamwyatt```
+* Install ```altair```, ```tqdm```, ```vega-datasets```, ```visvalingamwyatt``` for Jupyter notebook examples and  GeoJSON minification: ```python -m pip install -r ./jupyter_notebook_requirements.txt```
 
 **For Windows users (Using [Anaconda Python3](https://repo.anaconda.com/archive/Anaconda3-2026.07-1-Windows-x86_64.exe))**
 
@@ -68,7 +68,7 @@ Visualization tool for SARS-CoV2 outbreak in India using GeoPandas and Bokeh
 * Update nbformat: ```conda update nbformat```
 * Install jupyter: ```conda install -n GeoPandas -c anaconda jupyter```
 * Update jupyter: ```conda update jupyter```
-* Install ```visvalingamwyatt``` for GeoJSON minification: ```python -m pip install visvalingamwyatt```
+* Install ```altair```, ```tqdm```, ```vega-datasets```, ```visvalingamwyatt``` for Jupyter notebook examples and  GeoJSON minification: ```python -m pip install -r ./jupyter_notebook_requirements.txt```
 * Launch jupyter: ```python -m notebook```
 * To remove the application: deactivate the virtual environment ```conda deactivate GeoPandas``` and run ```conda env remove --name GeoPandas```
 

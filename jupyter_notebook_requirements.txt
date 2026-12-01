@@ -1,0 +1,4 @@
+altair
+tqdm
+vega-datasets
+visvalingamwyatt

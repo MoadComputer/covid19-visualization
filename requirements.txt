@@ -1,7 +1,10 @@
-fiona
-pandas
-numpy
-scipy
+altair
 bokeh
+fiona
 geopandas
+numpy
+pandas
+scipy
+tqdm
+vega-datasets
 visvalingamwyatt
