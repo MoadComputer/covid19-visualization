@@ -73,17 +73,27 @@ HTML_FONT = 'Times New Roman' # 'Serif' #
 HTML_INT_FORMATTER_STR = '{(0,0)}'
 HTML_FLOAT_FORMATTER_STR = '{(0.000)}'
 
+state_spelling_variations_dict = {
+    'Karnataka' : ['Karanataka'],
+    'Himachal Pradesh' : ['Himanchal Pradesh'],
+    'Telangana' : ['Telengana'],
+    'Dadra and Nagar Haveli and Daman and Diu' : [
+        'Dadra and Nagar Haveli', 
+        'Dadar Nagar Haveli', 
+        'Dadra Nagar Haveli', 
+        'Daman & Diu', 
+        'Daman and Diu'
+    ]
+}
+
 def apply_corrections(input_df:'Pandas dataframe')->'Pandas dataframe':
   for state in list(input_df['state'].values):
     input_df.loc[input_df['state']==state,'state']=re.sub('[^A-Za-z ]+', '',str(state))
-  input_df.loc[input_df['state']=='Karanataka','state']='Karnataka' 
-  input_df.loc[input_df['state']=='Himanchal Pradesh','state']='Himachal Pradesh' 
-  input_df.loc[input_df['state']=='Telengana','state']='Telangana'  
-  input_df.loc[input_df['state']=='Dadra and Nagar Haveli','state']='Dadra and Nagar Haveli and Daman and Diu'
-  input_df.loc[input_df['state']=='Dadar Nagar Haveli','state']='Dadra and Nagar Haveli and Daman and Diu'
-  input_df.loc[input_df['state']=='Dadra Nagar Haveli','state']='Dadra and Nagar Haveli and Daman and Diu'
-  input_df.loc[input_df['state']=='Daman & Diu','state']='Dadra and Nagar Haveli and Daman and Diu'
-  input_df.loc[input_df['state']=='Daman and Diu','state']='Dadra and Nagar Haveli and Daman and Diu'
+
+  for k in state_spelling_variations_dict:
+      for spell_var in state_spelling_variations_dict[k]:
+          input_df.loc[input_df['state']==spell_var,'state'] = k
+
   return input_df
 
 def os_style_formatter(input_str:str)->str:
@@ -163,7 +173,10 @@ def convert_multi_polygon_to_list(state, input_df):
 
 def update_polygon_geojson_dataframe(state, input_df):
     polygon_list = convert_multi_polygon_to_list(state, input_df)
-    print(f'Number of polygons from Multipolygon for: {state}: ', len(polygon_list))
+    if len(polygon_list) > 1:
+        print('\n')
+        print(f'Built a total of: {len(polygon_list)} polygons, from a multipolygon for: {state} ...')
+        print('\n')
     for p_idx, polygon in enumerate(polygon_list):
         if p_idx == 0:
             input_df.loc[input_df['state'] == state,'geometry'] = polygon
@@ -176,11 +189,13 @@ India_statewise = India_statewise.to_crs(
   #'EPSG:3395'
 )
 
-state = 'Puducherry'
-India_statewise = update_polygon_geojson_dataframe(state, India_statewise)
+polygon_update_state_list = [
+    'Andaman and Nicobar Islands', 
+    'Puducherry'
+]
 
-state = 'Andaman and Nicobar Islands'
-India_statewise = update_polygon_geojson_dataframe(state, India_statewise)
+for state in polygon_update_state_list:
+    India_statewise = update_polygon_geojson_dataframe(state, India_statewise)
 
 if enable_GeoJSON_saving:
   India_statewise.to_file('India_statewise_minified.geojson', driver='GeoJSON')
@@ -245,15 +260,14 @@ def CustomPalette(palette_type:'Bokeh palette', enable_colorInverse:bool=True)->
     palette = palette[::1]
   return palette
 
-def css_formatter(font_pixel_size=15, line_height=110, in_css=None):
+def css_formatter(font_pixel_size:int=15, line_height:int=110, in_css:bool=None):
   css = f'font-size: {font_pixel_size}px; font-weight: "bold"; font-family: "{HTML_FONT}"; line-height: {line_height}%; '
   if in_css:
     return in_css + css
   return f'{css}'
 
 def advanced_stats_tool_tip_formatter(font_pixel_size:int=12)->'HTML string':
-  return f"""
-             <div style='{css_formatter(font_pixel_size-1)}'>
+  return f"""<div style='{css_formatter(font_pixel_size-1)}'>
              <strong>@state</strong><br>
              </div>
              <div style='{css_formatter(font_pixel_size)}'>
@@ -269,8 +283,7 @@ def advanced_stats_tool_tip_formatter(font_pixel_size:int=12)->'HTML string':
              Data updated on: <strong>{DATA_UPDATE_DATE}</strong><br>
              Forecasts updated on: <strong>{FORECASTS_UPDATE_DATE}</strong><br>
              Forecasts by: <a href="https://moad.computer"><strong>MOAD.Computer</strong></a> <br>
-             </div>
-          """
+             </div>"""
 
 def performance_stats_hover_tool_formatter(font_pixel_size:int=12)->'HTML string':
   return f"""<div style='{css_formatter(font_pixel_size-1)}'>
@@ -359,7 +372,7 @@ def create_custom_hover_tool(
   
   return hover
 
-def MapOverlayFormatter(map_overlay):
+def MapOverlayFormatter(map_overlay:bool)->int:
   if map_overlay:
     xmin = 7557500
     xmax = 10950000
@@ -370,17 +383,17 @@ def MapOverlayFormatter(map_overlay):
 
 def geographic_overlay(
       plt, 
-      geosourceJson=None,
+      geo_source_json=None,
       colorBar=None,
       colorMapper=None,
       colorMode='',
       hoverTool=None,
-      mapOverlay=True,
+      map_overlay=True,
       enableTapTool=False,
       enableToolbar=True
-):
-  if mapOverlay:
-    wmts = WMTSTileSource(url="https://c.tile.openstreetmap.org/{Z}/{X}/{Y}.png")
+)->'Bokeh plot':
+  if map_overlay:
+    wmts = WMTSTileSource(url='https://c.tile.openstreetmap.org/{Z}/{X}/{Y}.png')
     plt.add_tile(wmts)
     plt.xaxis.axis_label = 'longitude'
     plt.yaxis.axis_label = 'latitude'
@@ -393,9 +406,11 @@ def geographic_overlay(
   plt.patches(
     'xs',
     'ys', 
-    source = geosourceJson, 
-    fill_color = {'field' : colorMode, 
-                  'transform' : colorMapper},
+    source = geo_source_json, 
+    fill_color = {
+        'field' : colorMode, 
+        'transform' : colorMapper
+    },
     line_color = 'purple', 
     line_width = 0.05, 
     fill_alpha = 0.05 if enableTapTool else 0.05,
@@ -423,7 +438,7 @@ def union_territory_correction(
       state=None,
       idx=None,  
       input_df=None,
-      geosourceJson=None, 
+      geo_source_json=None, 
       colorBar=None,
       colorMapper=None,
       colorMode=None,
@@ -661,103 +676,40 @@ def sars_cov2_plot(
         
   plt = geographic_overlay(
     plt, 
-    geosourceJson=sars_cov2_geosource,
+    geo_source_json=sars_cov2_geosource,
     colorBar=color_bar,
     colorMapper=color_mapper,
     colorMode=input_field,
     hoverTool=hover,
-    mapOverlay=map_overlay,
+    map_overlay=map_overlay,
     enableToolbar=enable_toolbar,
     enableTapTool=True if ((enable_advanced_stats) or (enable_performance_stats)) else False
   )
   
   if enable_union_territory_stats:
-    for i in range(8):
-      plt = union_territory_correction(
-        plt,
-        state='Andaman and Nicobar Islands',
-        idx=i,
-        input_df=input_df,
-        geosourceJson=sars_cov2_geosource,
-        colorBar=color_bar, 
-        colorMapper=color_mapper, 
-        colorMode=input_field,
-        advanced_plotting=True if ((enable_advanced_stats) or (enable_performance_stats)) else False
-      )  
 
-    plt = union_territory_correction(
-      plt,
-      state='Chandigarh',
-      idx=0,
-      input_df=input_df,
-      geosourceJson=sars_cov2_geosource,
-      colorBar=color_bar, 
-      colorMapper=color_mapper, 
-      colorMode=input_field,
-      advanced_plotting=True if ((enable_advanced_stats) or (enable_performance_stats)) else False
-    )
+    union_territory_dict = {
+        'Andaman and Nicobar Islands' : 8,
+        'Chandigarh' : 1,
+        'Dadra and Nagar Haveli and Daman and Diu' : 2,
+        'Delhi' : 1,
+        'Lakshadweep' : 1,
+        'Puducherry' : 2
+    }
 
-    for i in range(2):  
-      plt = union_territory_correction(
-        plt,
-        state='Dadra and Nagar Haveli and Daman and Diu',
-        idx=i,
-        input_df=input_df,
-        geosourceJson=sars_cov2_geosource,
-        colorBar=color_bar, 
-        colorMapper=color_mapper, 
-        colorMode=input_field,
-        advanced_plotting=True if ((enable_advanced_stats) or (enable_performance_stats)) else False
-      )
-
-    plt = union_territory_correction(
-      plt,
-      state='Delhi',
-      idx=0,
-      input_df=input_df,
-      geosourceJson=sars_cov2_geosource,
-      colorBar=color_bar, 
-      colorMapper=color_mapper, 
-      colorMode=input_field,
-      advanced_plotting=True if ((enable_advanced_stats) or (enable_performance_stats)) else False
-    )
-
-    plt = union_territory_correction(
-      plt,
-      state='Chandigarh',
-      idx=0,
-      input_df=input_df,
-      geosourceJson=sars_cov2_geosource,
-      colorBar=color_bar, 
-      colorMapper=color_mapper, 
-      colorMode=input_field,
-      advanced_plotting=True if ((enable_advanced_stats) or (enable_performance_stats)) else False
-    )
-
-    plt = union_territory_correction(
-      plt,
-      state='Lakshadweep',
-      idx=0,
-      input_df=input_df,
-      geosourceJson=sars_cov2_geosource,
-      colorBar=color_bar, 
-      colorMapper=color_mapper, 
-      colorMode=input_field,
-      advanced_plotting=True if ((enable_advanced_stats) or (enable_performance_stats)) else False
-    )
-
-    for i in range(2):
-      plt = union_territory_correction(
-        plt,
-        state='Puducherry',
-        idx=i,
-        input_df=input_df,
-        geosourceJson=sars_cov2_geosource,
-        colorBar=color_bar, 
-        colorMapper=color_mapper, 
-        colorMode=input_field,
-        advanced_plotting=True if ((enable_advanced_stats) or (enable_performance_stats)) else False
-      )
+    for k in union_territory_dict:
+        for i in range(union_territory_dict[k]):
+            plt = union_territory_correction(
+                plt,
+                state=k,
+                idx=i,
+                input_df=input_df,
+                geo_source_json=sars_cov2_geosource,
+                colorBar=color_bar, 
+                colorMapper=color_mapper, 
+                colorMode=input_field,
+                advanced_plotting=True if ((enable_advanced_stats) or (enable_performance_stats)) else False
+            )
 
   if enable_India_stats:
     xtext, ytext, xbox, ybox = CustomTitleFormatter()
