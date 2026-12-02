@@ -721,6 +721,7 @@ def sars_cov2_plot(
   )
   
   if enable_union_territory_stats:
+
     union_territory_dict = {
         'Andaman and Nicobar Islands' : 8,
         'Chandigarh' : 1,
@@ -729,8 +730,11 @@ def sars_cov2_plot(
         'Lakshadweep' : 1,
         'Puducherry' : 2
     }
+
     for k in union_territory_dict:
+
         for i in range(union_territory_dict[k]):
+
             plt = union_territory_correction(
                 plt,
                 state=k,
@@ -744,7 +748,9 @@ def sars_cov2_plot(
             )
 
   if enable_India_stats:
+
     xtext, ytext, xbox, ybox = CustomTitleFormatter()
+
     plt = CustomTitleOverlay(
       plt, 
       xtext=xtext,
