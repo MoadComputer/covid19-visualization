@@ -53,8 +53,10 @@ DATA_UPDATE_DATE = '04-May-2026'
 FORECASTS_UPDATE_DATE = '04-May-2026'
 
 DATA_URL = 'https://raw.githubusercontent.com/MoadComputer/covid19-visualization/main/data'
+
 LOCAL_DATA_DIR = './GitHub/MoadComputer/covid19-visualization/data'
-ALT_LOCAL_DATA_DIR = '../data'
+
+ALT_LOCAL_DATA_DIR, APP_LOCAL_DATA_DIR = '../data', './data'
 
 GEOJSON_FILENAME = 'India_statewise.geojson'
 POPUL_STATS_CSV_FILENAME = 'Population_stats_India_statewise.csv'
@@ -68,8 +70,8 @@ SARSCOV2_FORECASTS_FILENAME_POINTER_STR = f'/Coronavirus_stats/India/experimenta
 PERF_FILENAME_POINTER_STR = '/Coronavirus_stats/India/experimental/model_performance_'
 
 PLOT_FONT = 'times' # 'arial' #
+HTML_FONT = 'Times New Roman' # 'Serif' #
 
-HTML_FONT = 'Times New Roman' # 'Serif' # 
 HTML_INT_FORMATTER_STR = '{(0,0)}'
 HTML_FLOAT_FORMATTER_STR = '{(0.000)}'
 
@@ -86,7 +88,8 @@ state_spelling_variations_dict = {
     ]
 }
 
-def apply_corrections(input_df:'Pandas dataframe')->'Pandas dataframe':
+def apply_state_name_spell_corrections(input_df:'Pandas dataframe')->'Pandas dataframe':
+
   for state in list(input_df['state'].values):
     input_df.loc[input_df['state']==state,'state']=re.sub('[^A-Za-z ]+', '',str(state))
 
@@ -97,13 +100,15 @@ def apply_corrections(input_df:'Pandas dataframe')->'Pandas dataframe':
   return input_df
 
 def os_style_formatter(input_str:str)->str:
+
   try:
     os_env = os.environ['OS'] 
   except Exception as e:
     os_env = 'unknown'
     e = getattr(e, 'message', repr(e))
     print(f'Failed to detect the OS environment due to: {e} ...')
-  return str(input_str).replace('/', "\\") if os_env=='Windows_NT' else str(input_str)  
+
+  return str(input_str).replace('/', "\\") if os_env=='Windows_NT' else str(input_str)
 
 try:
   India_statewise = geopandas.read_file(f'{DATA_URL}{GEOJSON_FILENAME_POINTER_STR}')
@@ -115,6 +120,11 @@ except Exception as e:
   print(f'Failed reading URL data due to: {e} ...')
   if os.path.exists(os_style_formatter(ALT_LOCAL_DATA_DIR)):
     LOCAL_DATA_DIR = ALT_LOCAL_DATA_DIR
+  elif os.path.exists(os_style_formatter(APP_LOCAL_DATA_DIR)):
+    LOCAL_DATA_DIR = APP_LOCAL_DATA_DIR
+  else:
+    sys.exit('No valid data directory found ...')
+
   India_GeoJSON_repoFile = os_style_formatter(
       f'{LOCAL_DATA_DIR}{GEOJSON_FILENAME_POINTER_STR}'
   ) 
@@ -132,7 +142,7 @@ except Exception as e:
     India_statewise = geopandas.read_file(India_GeoJSON_repoFile)  
     print('Reading India GeoJSON file from saved repo ...')
   else:
-    sys.exit('Failed to read GeoJSON file for India ...')
+    sys.exit(f'Failed to read GeoJSON file: {India_GeoJSON_repoFile} for India ...')
 
   if os.path.exists(sars_cov2_statewise_repoFile):
     sars_cov2_data = pd.read_csv(sars_cov2_statewise_repoFile)  
@@ -163,25 +173,31 @@ preds_df = preds_df[
 
 preds_df.fillna(0)
 
-India_statewise = apply_corrections(India_statewise)
+India_statewise = apply_state_name_spell_corrections(India_statewise)
 
 def convert_multi_polygon_to_list(state, input_df):
+
     polygon_arr = np.array(
       input_df[input_df['state'] == state]['geometry']
     )
+
     return list(polygon_arr[0].geoms)
 
 def update_polygon_geojson_dataframe(state, input_df):
+
     polygon_list = convert_multi_polygon_to_list(state, input_df)
+
     if len(polygon_list) > 1:
         print('\n')
         print(f'Built a total of: {len(polygon_list)} polygons, from a multipolygon for: {state} ...')
         print('\n')
+
     for p_idx, polygon in enumerate(polygon_list):
         if p_idx == 0:
             input_df.loc[input_df['state'] == state,'geometry'] = polygon
         else:
             input_df.loc[len(input_df) + 1] = [state, polygon]
+
     return input_df
 
 India_statewise = India_statewise.to_crs(
@@ -189,10 +205,7 @@ India_statewise = India_statewise.to_crs(
   #'EPSG:3395'
 )
 
-polygon_update_state_list = [
-    'Andaman and Nicobar Islands', 
-    'Puducherry'
-]
+polygon_update_state_list = ['Andaman and Nicobar Islands', 'Puducherry']
 
 for state in polygon_update_state_list:
     India_statewise = update_polygon_geojson_dataframe(state, India_statewise)
@@ -200,18 +213,21 @@ for state in polygon_update_state_list:
 if enable_GeoJSON_saving:
   India_statewise.to_file('India_statewise_minified.geojson', driver='GeoJSON')
 
-India_stats = apply_corrections(India_stats)
+India_stats = apply_state_name_spell_corrections(India_stats)
 
 if len(sars_cov2_data.columns) == 6:
   del sars_cov2_data['active_cases']
 
-sars_cov2_data = apply_corrections(sars_cov2_data)
+sars_cov2_data = apply_state_name_spell_corrections(sars_cov2_data)
 
 sars_cov2_data = pd.merge(India_stats, sars_cov2_data, on='state', how='left')
 sars_cov2_data = sars_cov2_data.fillna(0)
 sars_cov2_data_copy = sars_cov2_data.copy()
 
-no_sars_cov2_list = list(set(list(India_statewise.state.values)) -set(list(sars_cov2_data.state)))
+no_sars_cov2_list = list(
+  set(list(India_statewise.state.values)) - set(list(sars_cov2_data.state))
+)
+
 if verbose:
   print('A total of: {} states with no reports of SARS-CoV2 ...'.format(len(no_sars_cov2_list)))
   if len(no_sars_cov2_list)>=1:
@@ -220,6 +236,7 @@ if verbose:
       print(f'\n{no_sars_cov2_state} ...')
 
 def sars_cov2_json(sars_cov2_df:'Pandas dataframe', geo_df:'Pandas dataframe', verbose:bool=False)->dict:
+
     merged_df = pd.merge(geo_df, sars_cov2_df, on='state', how='left')
 
     try:
@@ -236,6 +253,7 @@ def sars_cov2_json(sars_cov2_df:'Pandas dataframe', geo_df:'Pandas dataframe', v
   
     merged_json = json.loads(merged_df.to_json())
     json_data = json.dumps(merged_json)
+
     return {'json_data': json_data, 'data_frame': merged_df}
 
 merged_data = sars_cov2_json(
@@ -247,6 +265,7 @@ merged_data = sars_cov2_json(
 merged_json = merged_data['json_data']
 
 def CustomPalette(palette_type:'Bokeh palette', enable_colorInverse:bool=True)->'Bokeh palette':
+
   if (palette_type.lower()=='OrRd'.lower()) or (palette_type.lower()=='reds'):
     palette = OrRd[9]
   elif (palette_type.lower()=='YlGn'.lower()) or (palette_type.lower()=='greens'):
@@ -258,15 +277,20 @@ def CustomPalette(palette_type:'Bokeh palette', enable_colorInverse:bool=True)->
     palette = palette[::-1]
   else:
     palette = palette[::1]
+
   return palette
 
-def css_formatter(font_pixel_size:int=15, line_height:int=110, in_css:bool=None):
+def css_formatter(font_pixel_size:int=15, line_height:int=110, in_css:bool=None)->str:
+
   css = f'font-size: {font_pixel_size}px; font-weight: "bold"; font-family: "{HTML_FONT}"; line-height: {line_height}%; '
+
   if in_css:
     return in_css + css
+
   return f'{css}'
 
 def advanced_stats_tool_tip_formatter(font_pixel_size:int=12)->'HTML string':
+
   return f"""<div style='{css_formatter(font_pixel_size-1)}'>
              <strong>@state</strong><br>
              </div>
@@ -282,10 +306,12 @@ def advanced_stats_tool_tip_formatter(font_pixel_size:int=12)->'HTML string':
              <div style='{css_formatter(font_pixel_size-1)}'>
              Data updated on: <strong>{DATA_UPDATE_DATE}</strong><br>
              Forecasts updated on: <strong>{FORECASTS_UPDATE_DATE}</strong><br>
-             Forecasts by: <a href="https://moad.computer"><strong>MOAD.Computer</strong></a> <br>
-             </div>"""
+             Forecasts by: <strong>MOAD.Computer</strong></a> <br>
+             </div>
+          """
 
 def performance_stats_hover_tool_formatter(font_pixel_size:int=12)->'HTML string':
+
   return f"""<div style='{css_formatter(font_pixel_size-1)}'>
              <strong>@state</strong> <br>
              </div>
@@ -300,11 +326,12 @@ def performance_stats_hover_tool_formatter(font_pixel_size:int=12)->'HTML string
              <div style='{css_formatter(font_pixel_size-1)}'>
              Data updated on: <strong>{DATA_UPDATE_DATE}</strong><br>
              Forecasts updated on: <strong>{FORECASTS_UPDATE_DATE}</strong><br>
-             Forecasts by: <a href="https://moad.computer"><strong>MOAD.Computer</strong></a> <br>
+             Forecasts by: <strong>MOAD.Computer</strong></a> <br>
              </div>
          """
 
-def simple_stats_hover_tool_formatter(font_pixel_size:int=12)->'HTML string':   
+def simple_stats_hover_tool_formatter(font_pixel_size:int=12)->'HTML string':
+
   return f"""<div style='{css_formatter(font_pixel_size+1)}'>
              <strong>@state</strong> <br>
              </div>
@@ -320,6 +347,7 @@ def simple_stats_hover_tool_formatter(font_pixel_size:int=12)->'HTML string':
           """
 
 def regionwise_forecast_performance_hover_tool_formatter(font_pixel_size:int=12)->'HTML string':
+
   return f"""<div style='{css_formatter(font_pixel_size+1)}'>
              Forecast performance for: <strong>@plot_index</strong> <br>
              <div>
@@ -332,26 +360,29 @@ def regionwise_forecast_performance_hover_tool_formatter(font_pixel_size:int=12)
              <div style='{css_formatter(font_pixel_size-1)}'>
              Data updated on: <strong>{DATA_UPDATE_DATE}</strong><br>
              Forecasts updated on: <strong>{FORECASTS_UPDATE_DATE}</strong><br>
-             Forecasts by: <a href="https://moad.computer"><strong>MOAD.Computer</strong></a> <br>
+             Forecasts by: <strong>MOAD.Computer</strong></a> <br>
              </div>
              <hr>
          """
 
 def create_custom_hover_tool(
-      enable_advanced_hover_tool:bool, 
-      enable_simple_hover_tool:bool, 
-      enable_performance_hover_tool:bool
+    enable_advanced_hover_tool:bool, 
+    enable_simple_hover_tool:bool, 
+    enable_performance_hover_tool:bool
 )->'Bokeh hover tool':
 
   advanced_stats_hover = HoverTool(
     tooltips=advanced_stats_tool_tip_formatter(font_pixel_size=12)
   )
+
   performance_stats_hover = HoverTool(
     tooltips=performance_stats_hover_tool_formatter(font_pixel_size=12)
   )
+
   simple_stats_hover = HoverTool(
     tooltips=simple_stats_hover_tool_formatter(font_pixel_size=12)
   )
+
   standard_hover = HoverTool(
     tooltips=[
       ('State','@state'),
@@ -369,32 +400,36 @@ def create_custom_hover_tool(
     hover  = simple_stats_hover
   else:
     hover = standard_hover
-  
+
   return hover
 
-def MapOverlayFormatter(map_overlay:bool)->int:
+def MapOverlayFormatter(map_overlay:bool)->tuple:
+
   if map_overlay:
     xmin = 7557500
     xmax = 10950000
     ymin = 875000
     ymax = 4825000
-    
+
     return xmin, xmax, ymin, ymax
 
 def geographic_overlay(
-      plt, 
-      geo_source_json=None,
-      colorBar=None,
-      colorMapper=None,
-      colorMode='',
-      hoverTool=None,
-      map_overlay=True,
-      enableTapTool=False,
-      enableToolbar=True
+    plt:'Bokeh plot', 
+    geo_source_json:'GeoJSON'=None,
+    color_bar:'Bokeh ColorBar'=None,
+    color_mapper:'Bokeh ColorMapper'=None,
+    color_mode:str='',
+    hoverTool:'Bokeh Hover'=None,
+    map_overlay:bool=True,
+    enableTapTool:bool=False,
+    enableToolbar:bool=True
 )->'Bokeh plot':
+
   if map_overlay:
     wmts = WMTSTileSource(url='https://c.tile.openstreetmap.org/{Z}/{X}/{Y}.png')
+
     plt.add_tile(wmts)
+
     plt.xaxis.axis_label = 'longitude'
     plt.yaxis.axis_label = 'latitude'
   
@@ -408,8 +443,8 @@ def geographic_overlay(
     'ys', 
     source = geo_source_json, 
     fill_color = {
-        'field' : colorMode, 
-        'transform' : colorMapper
+        'field' : color_mode, 
+        'transform' : color_mapper
     },
     line_color = 'purple', 
     line_width = 0.05, 
@@ -418,8 +453,7 @@ def geographic_overlay(
     hover_fill_alpha=0.65
   )
 
-  plt.add_layout(colorBar, 'right')
-
+  plt.add_layout(color_bar, 'right')
   plt.add_tools(hoverTool)
 
   if enableTapTool:
@@ -430,21 +464,21 @@ def geographic_overlay(
 
   if plt.title is not None:
     plt.title.text_font_size = '30pt'
-  
+
   return plt
 
 def union_territory_correction(
-      plt,
-      state=None,
-      idx=None,  
-      input_df=None,
-      geo_source_json=None, 
-      colorBar=None,
-      colorMapper=None,
-      colorMode=None,
-      advanced_plotting=False,
-      verbose=False
-):
+    plt:'Bokeh plot',
+    state:str=None,
+    idx:int=None,  
+    input_df:'GeoPandas'=None,
+    geo_source_json:'GeoJSON'=None, 
+    color_bar:'Bokeh ColorBar'=None,
+    color_mapper:'Bokeh ColorMapper'=None,
+    color_mode:str=None,
+    advanced_plotting:bool=False,
+    verbose:bool=False
+)->'Bokeh plot':
 
   xx, yy = np.array(India_statewise[India_statewise['state'] == state]['geometry'])[idx].exterior.coords.xy
 
@@ -514,8 +548,8 @@ def union_territory_correction(
     line_width=0.25,  
     #color='blue',
     fill_alpha=0.05, 
-    fill_color={'field'     : colorMode, 
-                'transform' : colorMapper},  
+    fill_color={'field'     : color_mode, 
+                'transform' : color_mapper},  
     nonselection_alpha=0.1,
     hover_fill_alpha=0.15
 
@@ -523,45 +557,46 @@ def union_territory_correction(
 
   return plt
 
-def CustomTitleFormatter():
+def CustomTitleFormatter()->tuple:
 
   xtext = 8350000
   ytext = 4425000
-  xbox = 9400000
-  ybox = 4575000
+  xbox  = 9400000
+  ybox  = 4575000
 
   return xtext, ytext, xbox, ybox
 
 def CustomTitleOverlay(
-      plt,  
-      xtext=0,
-      ytext=0,
-      xbox=0, 
-      ybox=0,
-      input_df=None, 
-      advanced_plotting=False
-):
+    plt:'Bokeh plot',  
+    xtext:int=0,
+    ytext:int=0,
+    xbox:int=0, 
+    ybox:int=0,
+    input_df:'GeoPandas'=None, 
+    advanced_plotting:bool=False
+)->'Bokeh plot':
   
   overlay_text = Label(
 
-    x=xtext, 
-    y=ytext, 
+    x=xtext,
+    y=ytext,
     text='SARS-CoV2 in India',
     text_font=PLOT_FONT,
     text_font_size='21pt',
     text_font_style='bold'
 
   )
-    
+
   plt.add_layout(overlay_text) 
 
   if advanced_plotting:
-    print(sars_cov2_data['total_cases'].sum())  
-    
+    print(
+      f'Total SARS-CoV2 cases in India on {DATA_UPDATE_DATE} :', sars_cov2_data['total_cases'].sum()
+    )  
+
     source = ColumnDataSource(
 
       data = dict(
-
         x=[xbox],
         y=[ybox],
         state=['India'],
@@ -576,19 +611,18 @@ def CustomTitleOverlay(
         preds_cases_7=[preds_df['preds_cases_7'].sum()],
         preds_cases_7_std=[preds_df['preds_cases_7_std'].sum()],
         MAPE_7=[np.mean(np.abs(preds_df['MAPE_7']))]
-
       )
 
     )
   else:
     source = ColumnDataSource(
         data = dict(
-                x=[xbox],
-                y=[ybox],
-                state=['India'],
-                total_cases=[input_df['total_cases'].sum()],
-                deaths=[input_df['deaths'].sum()]
-              )
+          x=[xbox],
+          y=[ybox],
+          state=['India'],
+          total_cases=[input_df['total_cases'].sum()],
+          deaths=[input_df['deaths'].sum()]
+        )
     )
 
   plt.rect(
@@ -604,26 +638,26 @@ def CustomTitleOverlay(
     #height_units='screen',
     fill_alpha=0.1
   )  
-  
+
   return plt
 
 def sars_cov2_plot(
-      sars_cov2_geosource,
-      input_df=None,
-      input_field=None,
-      color_field='total_cases',
-      plot_title=None,
-      map_overlay=True,
-      palette_type='OrRd',
-      integer_plot=False,
-      enable_simple_hover_tool=True,
-      enable_union_territory_stats=True,
-      enable_India_stats=False,                 
-      enable_advanced_stats=False,
-      enable_performance_stats=False,
-      enable_foecast_perf=False,
-      enable_toolbar=False
-):
+    sars_cov2_geosource:'GeoJSON',
+    input_df:'GeoPandas'=None,
+    input_field:str=None,
+    color_field:str='total_cases',
+    plot_title:str=None,
+    map_overlay:bool=True,
+    palette_type:str='OrRd',
+    integer_plot:bool=False,
+    enable_simple_hover_tool:bool=True,
+    enable_union_territory_stats:bool=True,
+    enable_India_stats:bool=False,              
+    enable_advanced_stats:bool=False,
+    enable_performance_stats:bool=False,
+    enable_foecast_perf:bool=False,
+    enable_toolbar:bool=False
+)->'Bokeh plot':
   
   palette = CustomPalette(
     palette_type, enable_colorInverse=False if enable_performance_stats else True
@@ -677,9 +711,9 @@ def sars_cov2_plot(
   plt = geographic_overlay(
     plt, 
     geo_source_json=sars_cov2_geosource,
-    colorBar=color_bar,
-    colorMapper=color_mapper,
-    colorMode=input_field,
+    color_bar=color_bar,
+    color_mapper=color_mapper,
+    color_mode=input_field,
     hoverTool=hover,
     map_overlay=map_overlay,
     enableToolbar=enable_toolbar,
@@ -687,7 +721,6 @@ def sars_cov2_plot(
   )
   
   if enable_union_territory_stats:
-
     union_territory_dict = {
         'Andaman and Nicobar Islands' : 8,
         'Chandigarh' : 1,
@@ -696,7 +729,6 @@ def sars_cov2_plot(
         'Lakshadweep' : 1,
         'Puducherry' : 2
     }
-
     for k in union_territory_dict:
         for i in range(union_territory_dict[k]):
             plt = union_territory_correction(
@@ -705,15 +737,14 @@ def sars_cov2_plot(
                 idx=i,
                 input_df=input_df,
                 geo_source_json=sars_cov2_geosource,
-                colorBar=color_bar, 
-                colorMapper=color_mapper, 
-                colorMode=input_field,
+                color_bar=color_bar, 
+                color_mapper=color_mapper, 
+                color_mode=input_field,
                 advanced_plotting=True if ((enable_advanced_stats) or (enable_performance_stats)) else False
             )
 
   if enable_India_stats:
     xtext, ytext, xbox, ybox = CustomTitleFormatter()
-
     plt = CustomTitleOverlay(
       plt, 
       xtext=xtext,
@@ -754,7 +785,7 @@ if verbose:
   print(f'Total reported cases for {DATA_UPDATE_DATE}: {india_total_cases} ...')
   print(f'Total reported deaths for {DATA_UPDATE_DATE}: {india_total_deaths} ...')
 
-def create_visualization_tabs(advanced_mode=True):
+def create_visualization_tabs(advanced_mode:bool=True)->'Bokeh Tabs':
   tabs = []
   basic_sars_cov2_plot = sars_cov2_plot(
     sars_cov2_geosource, 
@@ -830,7 +861,7 @@ def create_visualization_tabs(advanced_mode=True):
 
     preds_sars_cov2_geosource = GeoJSONDataSource(geojson=merged_preds_json)
 
-    preds_sars_cov2_geosource= np.nan_to_num(
+    preds_sars_cov2_geosource = np.nan_to_num(
       preds_sars_cov2_geosource, 
       nan=0, 
       posinf=0, 
@@ -878,7 +909,7 @@ def create_visualization_tabs(advanced_mode=True):
   return tabs
 
 def LineSmoothing(
-      x, y, interpolationType='cubic', interpolationPoints=1000
+    x, y, interpolationType='cubic', interpolationPoints=1000
 ):
   fn = interp1d(
     x, y, kind=interpolationType
@@ -893,10 +924,10 @@ def LineSmoothing(
   return x_lns, y_lns
 
 def model_performance_plot(
-      source,
-      use_cds=False,
-      enable_interpolation=False, 
-      regionwise_forecast_perf_hover_tool=True
+  source,
+  use_cds=False,
+  enable_interpolation=False, 
+  regionwise_forecast_perf_hover_tool=True
 ):
     if use_cds:
       plotIndex = source.data['plot_index']
@@ -1164,7 +1195,6 @@ def model_performance_plot(
 
 def date_formatter(x):
   datetimeobject = datetime.strptime(str(x),'%Y%m%d')
-
   return datetimeobject.strftime('%d-%B-%Y')
 
 def make_dataset(state):
@@ -1389,6 +1419,7 @@ class SARS_COV2_Layout():
       child=model_perf_plot, 
       title='Countrywide forecast performance'
     )
+
     return model_performance_tab
 
   def create_statewise_model_performance_tab(self):
@@ -1398,6 +1429,7 @@ class SARS_COV2_Layout():
       child=statewise_layout, 
       title='Regionwise forecast performance'
     )
+
     return statewise_perf_tab
 
   def create_sars_cov2_layout(self, default_region_selection='India'):
@@ -1412,9 +1444,11 @@ class SARS_COV2_Layout():
       sars_cov2_layout_tabs = Tabs(tabs=viz_tabs)
       sars_cov2_layout_tabs.stylesheets.append(self.tab_switching_style_formatter())
       sars_cov2_layout = sars_cov2_layout_tabs
+
       return sars_cov2_layout, self.state_select
     else:
       sars_cov2_layout = Column_Layout(basic_sars_cov2_plot)
+
       return sars_cov2_layout, None
 
 curdoc().title = app_title
