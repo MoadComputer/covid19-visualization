@@ -29,6 +29,7 @@ Visualization tool for SARS-CoV2 outbreak in India using GeoPandas and Bokeh
 
 * Git clone the repositroy: ```git clone https://github.com/MoadComputer/covid19-visualization; cd covid19-visualization```
 * Launch the Bokeh server: ```bokeh serve --show ./app/India_SARS_CoV2.py```
+* Use ```session-token-expiration``` flag, to set the token expiration time in milli-seonds, if GitHub or bandwidth issues with app loading is present: ```bokeh serve --session-token-expiration 9000 --show ./app/India_SARS_CoV2.py```
 * Go to your browser location and the app will be served
   ![Bokeh static output](https://github.com/MoadComputer/covid19-visualization/raw/main/examples/India_SARS_CoV2_Bokeh_output.png)
 
